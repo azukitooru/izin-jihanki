@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>～偉人の裏顔自販機～</title>
+<style>
+    body { 
+        margin: 0; 
+        min-height: 100vh; 
+        display: flex; 
+        justify-content: center; 
+        align-items: center; 
+        background: #ececec; 
+        font-family: sans-serif; 
+        padding: 20px 0; 
+    }
+
+    .machine { 
+        width: 320px; 
+        height: auto; 
+        background: #d80000; 
+        padding: 25px; 
+        border-radius: 20px; 
+        text-align: center; 
+        color: white; 
+        box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        display: flex;
+        flex-direction: column;
+        gap: 10px; 
+    }
+
+    /* タイトルをパネル風にする */
+    .machine h2 {
+        background: linear-gradient(180deg, #fff 0%, #eee 50%, #ccc 100%);
+        color: #d80000;
+        padding: 10px;
+        margin: 0 -10px 10px -10px;
+        border-radius: 5px;
+        border: 3px solid #444;
+        box-shadow: inset 0 0 15px rgba(255,255,255,1), 0 0 10px rgba(255,255,255,0.5);
+        font-family: "Arial Black", "Hiragino Kaku Gothic Interface", "Meiryo", sans-serif;
+font-weight: 900; /* より太く */
+        text-shadow: 1px 1px 0px white;
+        letter-spacing: 2px;
+        font-size: 22px;
+    }
+
+    .machine-banner {
+        width: 100%;
+        height: auto; 
+        min-height: 50px;
+        background: #fdfdfd;
+        border-radius: 8px;
+        overflow: hidden;
+        border: 4px solid #b30000;
+        line-height: 0;
+    }
+
+    .machine-banner img {
+        width: 100%;
+        height: auto; 
+        display: block;
+        object-fit: contain;
+    }
+
+    .dropZone { 
+        height: 150px; 
+        background: #222; 
+        border-radius: 12px; 
+        position: relative; 
+        overflow: hidden; 
+        margin: 10px 0; 
+    }
+    /* ここから追加：バナー（画像スペース）の設定 */
+    .machine-banner {
+        width: 100%;
+       
+        background: #fdfdfd; /* 画像が出るまでの仮の色 */
+        margin-top: 10px;
+        border-radius: 8px;
+        overflow: hidden;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        border: 4px solid #b30000; /* 自販機に馴染む縁取り */
+    }
+   .machine-banner img {
+        width: 100%;
+        height: 100%;
+        /* cover に変えることで、隙間なく枠いっぱいに画像が広がります */
+        object-fit: cover; 
+    }
+
+/* 缶の基本デザイン（ノーマル） */
+    .can { 
+        position: absolute; 
+        top: -120px; 
+        left: 50%; 
+        transform: translateX(-50%); 
+        width: 60px; 
+        height: 90px; 
+        border-radius: 5px; 
+        background: linear-gradient(90deg, #999, #fff, #999); 
+        box-shadow: 0 5px 10px rgba(0,0,0,0.3); 
+        cursor: pointer; 
+    }
+    .can::before { content: ""; position: absolute; top: -5px; left: 0; width: 100%; height: 10px; background: #ddd; border-radius: 50%; border-bottom: 1px solid #999; }
+    .can::after { content: ""; position: absolute; bottom: -5px; left: 0; width: 100%; height: 10px; background: #999; border-radius: 50%; }
+    
+    /* 落ちるアニメーション */
+    .can.drop { animation: drop 0.6s forwards; }
+    @keyframes drop { 0% { top: -120px; } 70% { top: 70px; } 85% { top: 55px; } 100% { top: 60px; } }
+
+    /* レア（金）の見た目 */
+    .can.rare { 
+        background: linear-gradient(90deg, #d4af37, #fff5a0, #d4af37) !important; 
+        box-shadow: 0 0 20px #ffcc00, inset 0 0 10px rgba(255,255,255,0.5);
+    }
+
+    /* レジェンド（虹）の見た目修正版 */
+    .can.legend { 
+        background: linear-gradient(45deg, #ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #8b00ff) !important;
+        background-size: 200% 200%;
+        box-shadow: 0 0 30px rgba(255,255,255,0.8);
+    }
+    
+    /* 虹色の動きと「落ちる動き」を別々に指示します */
+    .can.legend.drop {
+        animation: drop 0.6s forwards, rainbowCan 2s linear infinite !important;
+    }
+
+    @keyframes rainbowCan {
+        0% { background-position: 0% 50%; }
+        50% { background-position: 100% 50%; }
+        100% { background-position: 0% 50%; }
+    }
+    .can.rare { background: linear-gradient(90deg, #d4af37, #fff5a0, #d4af37); box-shadow: 0 0 15px gold; }
+
+    .push { background: white; color: #d80000; border: none; padding: 12px 30px; font-size: 18px; border-radius: 12px; cursor: pointer; font-weight: bold; margin: 5px; }
+
+    /* ポップアップと画像代替 */
+/* z-index を 3000 に増やして、図鑑(2000)より手前に出します */
+.popup { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0); width: 280px; background: white; color: black; padding: 20px; border-radius: 15px; border: 8px solid #444; transition: 0.3s; z-index: 3000; }
+    .popup.show { transform: translate(-50%, -50%) scale(1); }
+    /* レジェンド用の虹色に動く枠 */
+    .popup.legend {
+        border: 8px solid transparent !important;
+        border-image: linear-gradient(45deg, red, orange, yellow, green, blue, purple) 1 !important;
+        animation: rainbowCan 2s linear infinite; /* 缶と同じ虹色アニメを使用 */
+    }
+    .imageBox { width: 100%; height: 200px; background: #eee; border-radius: 8px; overflow: hidden; position: relative; display: flex; justify-content: center; align-items: center; }
+    .imageBox img { width: 100%; height: 100%; object-fit: contain; }
+    .imageBox .alt-name { position: absolute; font-size: 24px; font-weight: bold; color: #ccc; }
+
+    /* 図鑑 */
+    #collectionScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #1a1a1a; display: none; flex-direction: column; align-items: center; z-index: 2000; color: white; padding: 20px 0; }
+    #cardGrid { display: grid; grid-template-columns: repeat(auto-fill, 80px); gap: 10px; width: 90%; max-width: 500px; height: 75vh; overflow-y: auto; padding: 15px; background: #222; border-radius: 10px; }
+    .miniCard { width: 80px; height: 100px; background: #333; border-radius: 5px; display: flex; justify-content: center; align-items: center; font-size: 10px; text-align: center; cursor: pointer; overflow: hidden; border: 1px solid #444; position: relative; }
+    .miniCard img { width: 100%; height: 100%; object-fit: cover; }
+    .miniCard.locked { color: #555; font-size: 24px; }
+/* シークレットが未取得の時は図鑑のリストに表示しない */
+    .miniCard.secret-hidden { display: none; }
+/* 演出用：画面フラッシュと揺れ */
+    #effectOverlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 100; opacity: 0; }
+    .flash-rare { animation: flashRare 0.8s ease-out; }
+    .flash-legend { animation: flashLegend 1s ease-out; }
+    @keyframes flashRare { 0% { opacity: 0.8; background: gold; } 100% { opacity: 0; } }
+    @keyframes flashLegend { 0% { opacity: 1; background: linear-gradient(45deg, red, orange, yellow, green, blue, purple); } 100% { opacity: 0; } }
+    .shake { animation: shakeAnim 0.5s; }
+    @keyframes shakeAnim { 0%, 100% { transform: translate(0,0); } 10%, 30%, 50%, 70%, 90% { transform: translate(-8px, -8px); } 20%, 40%, 60%, 80% { transform: translate(8px, 8px); } }
+
+    /* LINEボタンのデザイン（真ん中寄せ修正版） */
+    .lineBtn { 
+
+        background: #06C755; 
+        color: white; 
+        border: none; 
+        padding: 10px; 
+        width: 100%; 
+        border-radius: 8px; 
+        font-weight: bold; 
+        cursor: pointer; 
+        margin-top: 10px; 
+        display: block; 
+        text-decoration: none; 
+        text-align: center; 
+        font-size: 14px;
+        /* これを追加：余白を含めて幅を計算し、端に寄るのを防ぎます */
+        box-sizing: border-box; 
+    }/* シークレット缶：漆黒に赤の輝き */
+    .can.secret { 
+        background: linear-gradient(90deg, #000, #444, #000) !important; 
+        box-shadow: 0 0 20px #ff0000, inset 0 0 10px rgba(255,0,0,0.5) !important;
+    }
+
+    /* シークレット用ポップアップ枠：赤ネオン点滅 */
+  /* シークレット用ポップアップ枠：枠線と影だけをゆっくり光らせる */
+    .popup.secret {
+        background-color: #fff !important; /* 背景は白で固定 */
+        border: 8px solid #ff0000 !important;
+        /* 文字は揺らさず、影と枠の色だけをアニメーションさせる */
+        animation: secretGlow 1.5s infinite alternate !important;
+    }
+
+    @keyframes secretGlow {
+        from { 
+            box-shadow: 0 0 10px #ff0000, inset 0 0 5px #ff0000;
+            border-color: #ff0000;
+        }
+        to { 
+            box-shadow: 0 0 30px #ff0000, inset 0 0 15px #ff0000;
+            border-color: #b30000; /* 少し暗い赤へ */
+        }
+    }
+
+    /* シークレット用フラッシュ：暗転から赤へ */
+    #effectOverlay.flash-secret { 
+        animation: flashSecret 1.2s ease-out forwards !important; 
+    }
+    @keyframes flashSecret { 
+        0% { opacity: 1; background: #000; } 
+        20% { opacity: 1; background: #ff0000; }
+        100% { opacity: 0; } 
+    }
+
+/* コンプリート報酬エリア */
+    #completeReward {
+        display: none; /* 通常は隠しておく */
+        background: linear-gradient(45deg, #ffd700, #fff);
+        color: #d80000;
+        padding: 15px;
+        margin-top: 15px;
+        border-radius: 10px;
+        border: 4px double #d80000;
+        font-weight: bold;
+        text-align: center;
+        animation: rainbowCan 2s linear infinite;
+    }
+
+</style>
+</head>
+<body>
+<div id="effectOverlay"></div> <div class="machine" id="machine"> 
+    <h2>偉人の裏顔自販機</h2>
+    <div class="machine-banner">
+        <img src="https://pbs.twimg.com/media/FyBuuNiWAAA9g7u.jpg" alt="バナー">
+    </div>
+    <div class="dropZone"><div id="can" class="can" onclick="openCard()"></div></div>
+    <button class="push" onclick="buy()">PUSH</button>
+    <button class="push" onclick="openCollection()">図鑑</button>
+</div>
+
+<div id="popup" class="popup">
+    <div class="imageBox">
+        <span id="altName" class="alt-name"></span>
+        <img id="personImg" src="" alt="">
+    </div>
+   <div id="storyText" style="margin-top:10px; font-size:14px;"></div>
+    
+    <button id="lineShareLink" class="lineBtn" onclick="shareCard()">LINEでシェア</button> <button class="push" style="font-size:14px; margin-top:10px;" onclick="closePopup()">閉じる</button>
+</div>
+
+<div id="collectionScreen">
+    <h2 id="collectionTitle">カード図鑑 0 / 103</h2>
+    <div id="cardGrid"></div>
+    
+    <div id="completeReward">
+        🎉 図鑑コンプリートおめでとう！ 🎉<br>
+        君はすべての裏顔を暴いた伝説の収集家だ！<br>
+        <button class="push" style="font-size:12px; margin-top:10px;" onclick="getWallpaper()">限定アイコンをゲットする</button>
+    </div>
+
+    <button class="push" onclick="closeCollection()">閉じる</button>
+</div>
+
+<div id="wallpaperOverlay" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:black; z-index:5000; flex-direction:column; align-items:center; justify-content:center; color:white; text-align:center; font-family:sans-serif;">
+    <p style="margin-bottom:15px; font-weight:bold;">🔥 限定：燃える本能寺アイコン 🔥<br><span style="font-size:12px; font-weight:normal;">長押しや右クリックで保存してね！</span></p>
+    <img id="wallpaperImg" src="" style="width:280px; height:280px; border:4px solid #ff0000; box-shadow:0 0 40px #ff0000; border-radius:20px; object-fit:cover;">
+    <button class="push" style="margin-top:30px; background:#444;" onclick="document.getElementById('wallpaperOverlay').style.display='none'">戻る</button>
+</div>
+
+<script>
+const stories = [
+    // --- LEGEND (5) ---
+    { name:"アンデルセン", rarity:"legend", text:"友人に自慰を報告。日記に『今日も自慰をした』と書き友人に報告してドン引きさせていた。", img:"https://upload.wikimedia.org/wikipedia/commons/0/0b/Hans_Christian_Andersen.jpg" },
+    { name:"谷崎潤一郎", rarity:"legend", text:"究極の足フェチ。さらに自分の妻を親友に『譲る』という事件を引き起こした。", img:"https://upload.wikimedia.org/wikipedia/commons/5/5f/Tanizaki_Junichiro.jpg" },
+    { name:"太宰治", rarity:"legend", text:"心中未遂の死神。女性と一緒に死ぬことに美学を見出し、何度も心中未遂を繰り返した。", img:"https://upload.wikimedia.org/wikipedia/commons/2/2c/Dazai_Osamu.jpg" },
+    { name:"バイロン", rarity:"legend", text:"女性の体毛コレクター。関係を持った女性の毛を切り取り、名前を書いてコレクションしていた。", img:"https://upload.wikimedia.org/wikipedia/commons/8/8d/Lord_Byron.jpg" },
+    { name:"モーツァルト", rarity:"legend", text:"超絶スカトロマニア。手紙は『うんち』等の言葉で埋め尽くされ、『俺の尻をなめろ』という曲を完成させた。", img:"https://upload.wikimedia.org/wikipedia/commons/1/1e/Wolfgang-amadeus-mozart_1.jpg" },
+
+    // --- RARE (10) ---
+    { name:"芥川龍之介", rarity:"rare", text:"親友の妻に恋をし、ドロドロの三角関係に。最期は女性関係の悩みで自死。", img:"https://upload.wikimedia.org/wikipedia/commons/0/06/Akutagawa_Ryunosuke.jpg" },
+    { name:"夏目漱石", rarity:"rare", text:"狂気のDV夫。精神を病み家族に暴力を振るう。抜いた鼻毛を子供の頭に並べる奇行も。", img:"https://upload.wikimedia.org/wikipedia/commons/a/a4/Natsume_Soseki.jpg" },
+    { name:"ベートーヴェン", rarity:"rare", text:"不潔すぎて逮捕。風呂嫌いで服もボロ。ホームレスと間違われて警察に逮捕された。", img:"https://upload.wikimedia.org/wikipedia/commons/6/6f/Beethoven.jpg" },
+    { name:"葛飾北斎", rarity:"rare", text:"ゴミ屋敷の主。掃除が大嫌い。部屋がゴミで埋まると引っ越す。生涯で93回も転居した。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d7/Katsushika_Hokusai.jpg" },
+    { name:"野口英世", rarity:"rare", text:"恩師の金を一晩で溶かす。渡米資金を、出発前夜に遊郭で全額使い果たした。", img:"https://upload.wikimedia.org/wikipedia/commons/7/7c/Hideyo_Noguchi.jpg" },
+    { name:"福沢諭吉", rarity:"rare", text:"子供にビール。大の酒好き。子供の健康を心配して『薬だ』と言ってビールを飲ませていた。", img:"https://upload.wikimedia.org/wikipedia/commons/4/41/Fukuzawa_Yukichi_portrait.jpg" },
+    { name:"平賀源内", rarity:"rare", text:"弟子を斬殺。仕事上の勘違いで激昂し、自分の弟子を刀で殺害。そのまま獄中で亡くなった。", img:"https://upload.wikimedia.org/wikipedia/commons/3/3c/Hiraga_Gennai.jpg" },
+    { name:"ナイチンゲール", rarity:"rare", text:"統計学の鬼。改善しないとこれだけ死ぬというグラフで政府を脅した。", img:"https://upload.wikimedia.org/wikipedia/commons/0/0d/Florence_Nightingale.jpg" },
+    { name:"一休さん", rarity:"rare", text:"本物のドクロで祝う。正月に本物の人間のドクロを棒に刺し『死に近づいてめでたい』と街を練り歩いた。", img:"https://upload.wikimedia.org/wikipedia/commons/5/5b/Ikkyu.jpg" },
+    { name:"近藤勇", rarity:"rare", text:"拳を口の中に丸ごと入れる。新選組局長。特技は自分の拳を口の中にすっぽり入れること。", img:"https://upload.wikimedia.org/wikipedia/commons/8/87/Kondou_Isami_1860s.jpg" },
+
+    // --- NORMAL (ここから86枚分続く) ---
+    { name:"リンカーン", rarity:"normal", text:"実はプロレスの殿堂入り。300戦して負けは1回だけのガチ勢。", img:"https://upload.wikimedia.org/wikipedia/commons/a/a0/Abraham_Lincoln_O-77_matte_collodion_print.jpg" },
+    { name:"ナポレオン", rarity:"normal", text:"妻への手紙に『帰るまで風呂に入るな』と書くほどの体臭マニア。", img:"https://upload.wikimedia.org/wikipedia/commons/5/50/Napoleon_Bonaparte.jpg" },
+    { name:"ワシントン", rarity:"normal", text:"歯がボロボロで、カバの牙で作った入れ歯を使っていた。", img:"https://upload.wikimedia.org/wikipedia/commons/5/5c/George_Washington.jpg" },
+    { name:"マリー・アントワネット", rarity:"normal", text:"処刑直前、足を踏んでしまい『わざとではありませんのよ』と謝った。", img:"https://upload.wikimedia.org/wikipedia/commons/5/5f/Marie_Antoinette_1775.jpg" },
+    { name:"織田信長", rarity:"normal", text:"新しい物好きで、日本で初めてバナナを食べたと言われている。", img:"https://upload.wikimedia.org/wikipedia/commons/1/1b/Oda_Nobunaga.jpg" },
+    { name:"豊臣秀吉", rarity:"normal", text:"信長からの手紙には『ハゲネズミ』と書かれていた。", img:"https://upload.wikimedia.org/wikipedia/commons/3/35/Toyotomi_hideyoshi.jpg" },
+    { name:"徳川家康", rarity:"normal", text:"健康オタク。薬を自分で調合し、麦飯を食べて長生きした。", img:"https://upload.wikimedia.org/wikipedia/commons/2/2f/Tokugawa_Ieyasu2.jpg" },
+    { name:"伊達政宗", rarity:"normal", text:"マメすぎる性格。今でいうLINEの連投並みに手紙を送りまくった。", img:"https://upload.wikimedia.org/wikipedia/commons/5/5a/Date_Masamune.jpg" },
+    { name:"坂本龍馬", rarity:"normal", text:"日本初の新婚旅行者とされるが、実はエビの天ぷらが大好物。", img:"https://upload.wikimedia.org/wikipedia/commons/2/2a/Sakamoto_Ryoma.jpg" },
+    { name:"西郷隆盛", rarity:"normal", text:"有名な肖像画は本人ではなく、親戚を混ぜて描いた想像図。", img:"https://upload.wikimedia.org/wikipedia/commons/4/4c/Saigo_Takamori.jpg" },
+    { name:"板垣退助", rarity:"normal", text:"『板垣死すとも〜』は本人は言っておらず後世の創作説が強い。", img:"https://upload.wikimedia.org/wikipedia/commons/2/20/Itagaki_Taisuke.jpg" },
+    { name:"聖徳太子", rarity:"normal", text:"10人の話を同時に聞いたのは、1人ずつ聞いたのを盛られた説がある。", img:"https://upload.wikimedia.org/wikipedia/commons/4/4e/Shotoku_Taishi.jpg" },
+    { name:"源頼朝", rarity:"normal", text:"妻の北条政子が怖すぎて浮気がバレるたびに震えていた。", img:"https://upload.wikimedia.org/wikipedia/commons/7/7d/Minamoto_no_Yoritomo.jpg" },
+    { name:"明智光秀", rarity:"normal", text:"理由は『ハゲを信長にイジられたから』という説が研究されていた。", img:"https://upload.wikimedia.org/wikipedia/commons/5/56/Akechi_Mitsuhide.jpg" },
+    { name:"渋沢栄一", rarity:"normal", text:"会社を500個作ったが、自分の子供もめちゃくちゃ多かった。", img:"https://upload.wikimedia.org/wikipedia/commons/e/e5/Shibusawa_Eiichi.jpg" },
+    { name:"ニュートン", rarity:"normal", text:"光の研究中、自分の眼球の裏に針を刺して見え方を確認した。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d4/Sir_Isaac_Newton_%281643-1727%29.jpg" },
+    { name:"エディソン", rarity:"normal", text:"死ぬ直前、『霊界と交信する機械』を本気で作ろうとしていた。", img:"https://upload.wikimedia.org/wikipedia/commons/9/9d/Thomas_Edison.jpg" },
+    { name:"アインシュタイン", rarity:"normal", text:"穴が開くのが嫌で、一生ノーソックスを貫いた。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d3/Albert_Einstein_Head.jpg" },
+    { name:"ノーベル", rarity:"normal", text:"『死の商人、死す』と書かれたショックでノーベル賞を作った。", img:"https://upload.wikimedia.org/wikipedia/commons/3/30/Nobel_prize_portrait.jpg" },
+    { name:"ライト兄弟", rarity:"normal", text:"性格が悪く、議論が白熱すると取っ組み合いの喧嘩をしていた。", img:"https://upload.wikimedia.org/wikipedia/commons/b/be/Wright_brothers.jpg" },
+    { name:"ガリレオ", rarity:"normal", text:"『それでも地球は回っている』とは実際には言っていないらしい。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d4/Justus_Sustermans_-_Portrait_of_Galileo_Galilei%2C_1636.jpg" },
+    { name:"ダーウィン", rarity:"normal", text:"新種の動物を見つけると、まず『食べてみる』のが趣味だった。", img:"https://upload.wikimedia.org/wikipedia/commons/1/1e/Charles_Darwin.jpg" },
+    { name:"キュリー夫人", rarity:"normal", text:"放射性物質をポケットに入れて持ち歩いていた。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d9/Marie_Curie_c1900.jpg" },
+    { name:"ピカソ", rarity:"normal", text:"拳銃を持ち歩き、気に入らない奴がいると威嚇射撃した。", img:"https://upload.wikimedia.org/wikipedia/commons/9/98/Pablo_picasso_1.jpg" },
+    { name:"ダ・ヴィンチ", rarity:"normal", text:"完璧主義すぎて、依頼された仕事を放置して逃げる常習犯。", img:"https://upload.wikimedia.org/wikipedia/commons/b/ba/Leonardo_self-portrait.jpg" },
+    { name:"紫式部", rarity:"normal", text:"清少納言のことを『ドヤ顔しててムカつく』と日記に書いた。", img:"https://upload.wikimedia.org/wikipedia/commons/4/4e/Murasaki_Shikibu.jpg" },
+    { name:"サン＝テグジュペリ", rarity:"normal", text:"『星の王子さま』の作者だが、本職はガチの軍人パイロット。", img:"https://upload.wikimedia.org/wikipedia/commons/7/7d/Antoine_de_Saint-Exup%C3%A9ry.jpg" },
+    { name:"ソクラテス", rarity:"normal", text:"妻が超悪妻。水をぶっかけられても『雷の後は雨』とスルー。", img:"https://upload.wikimedia.org/wikipedia/commons/a/a4/Socrates_Louvre.jpg" },
+    { name:"ニーチェ", rarity:"normal", text:"ムチ打たれる馬を見て発狂し、馬に抱きついて号泣した。", img:"https://upload.wikimedia.org/wikipedia/commons/1/1b/Nietzsche187a.jpg" },
+    { name:"カント", rarity:"normal", text:"規則正しすぎて、時計の時刻を合わせたと言われる。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d1/Immanuel_Kant_painted_portrait.jpg" },
+    { name:"ヘレン・ケラー", rarity:"normal", text:"実はFBIの監視対象だった（政治発言が激しすぎたため）。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d5/Helen_KellerA.jpg" },
+    { name:"アンネ・フランク", rarity:"normal", text:"お父さんが『お母さんの悪口』をカットして出版していた。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d7/Anne_Frank_1940_cropped.jpg" },
+    { name:"コロンブス", rarity:"normal", text:"死ぬまでそこをインドだと信じていた。", img:"https://upload.wikimedia.org/wikipedia/commons/5/5d/Christopher_Columbus.jpg" },
+    { name:"マゼラン", rarity:"normal", text:"世界一周を目指したが、フィリピンで戦死した。", img:"https://upload.wikimedia.org/wikipedia/commons/c/c5/Ferdinand_Magellan.jpg" },
+    { name:"ベーブ・ルース", rarity:"normal", text:"ヘルメットの中に冷やしたキャベツの葉を入れていた。", img:"https://upload.wikimedia.org/wikipedia/commons/1/13/Babe_Ruth2.jpg" },
+    { name:"ココ・シャネル", rarity:"normal", text:"実はナチスのスパイだったという疑惑がある。", img:"https://upload.wikimedia.org/wikipedia/commons/4/43/Coco_Chanel_Paris_1937.jpg" },
+    { name:"ウォルト・ディズニー", rarity:"normal", text:"実はネズミが大嫌いだったという説がある。", img:"https://upload.wikimedia.org/wikipedia/commons/d/df/Walt_Disney_1946.jpg" },
+    { name:"シートン", rarity:"normal", text:"オオカミを愛しすぎて、自分で尻尾をつけて這い回っていた。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d4/Ernest_Thompson_Seton_photograph.jpg" },
+    { name:"ジャンヌ・ダルク", rarity:"normal", text:"ただの村娘だが、『神の声』だけで軍を率いて無双した。", img:"https://upload.wikimedia.org/wikipedia/commons/3/39/Joan_of_arc_miniature_graded.jpg" },
+    { name:"チャイコフスキー", rarity:"normal", text:"指揮中に『首が落ちる』恐怖に襲われ、顎を押さえて指揮した。", img:"https://upload.wikimedia.org/wikipedia/commons/b/b5/Tchaikovsky_by_Sarony%2C_1891.jpg" },
+    { name:"ジョン・レノン", rarity:"normal", text:"潔癖症で、トイレに行くたびに手を何度も洗っていた。", img:"https://upload.wikimedia.org/wikipedia/commons/8/85/John_Lennon_1969_%28cropped%29.jpg" },
+    { name:"ペリー", rarity:"normal", text:"蒸気機関車の模型などのお土産でご機嫌を取ろうとしていた。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d1/Matthew_Perry.jpg" },
+    { name:"フランシスコ・ザビエル", rarity:"normal", text:"本国で性格が激しすぎると疎まれて日本に来た説がある。", img:"https://upload.wikimedia.org/wikipedia/commons/b/ba/Francisco_de_Xavier.jpg" },
+    { name:"鑑真", rarity:"normal", text:"日本に来るまで5回失敗し失明。6回目でようやく上陸した。", img:"https://upload.wikimedia.org/wikipedia/commons/0/07/Ganjin_statue.jpg" },
+    { name:"杉原千畝", rarity:"normal", text:"命のビザで有名だが、かなりのオシャレ好きだった。", img:"https://upload.wikimedia.org/wikipedia/commons/8/81/Chiune_Sugihara.jpg" },
+    { name:"北条政子(N)", rarity:"normal", text:"頼朝の浮気相手の家をぶっ壊させたほどの猛妻。", img:"https://upload.wikimedia.org/wikipedia/commons/8/8f/Hojo_Masako.jpg" },
+    { name:"徳川綱吉", rarity:"normal", text:"蚊を叩いた武士を島流しにした。", img:"https://upload.wikimedia.org/wikipedia/commons/8/87/Tokugawa_Tsunayoshi.jpg" },
+    { name:"武田信玄(N)", rarity:"normal", text:"浮気がバレた時、本命の男性に謝罪の手紙を書いた。", img:"https://upload.wikimedia.org/wikipedia/commons/1/1e/Takeda_Shingen.jpg" },
+    { name:"平清盛", rarity:"normal", text:"日本で初めて日宋貿易を本格化させたビジネスマン。", img:"https://upload.wikimedia.org/wikipedia/commons/c/c1/Taira_no_Kiyomori_from_The_Tale_of_the_Heike_12th-century.jpg" },
+    { name:"ファーブル", rarity:"normal", text:"近所からは『変な遊びをしている老人』と思われていた。", img:"https://upload.wikimedia.org/wikipedia/commons/e/e0/Jean-Henri_Fabre.jpg" },
+    { name:"キャベンディッシュ", rarity:"normal", text:"超絶シャイ。家政婦とのやり取りはすべて置き手紙。", img:"https://upload.wikimedia.org/wikipedia/commons/f/fb/Henry_Cavendish_by_William_Alexander.jpg" },
+    { name:"パスカル", rarity:"normal", text:"歯痛の夜に数学を解いたら痛みが消えたので研究を復活した。", img:"https://upload.wikimedia.org/wikipedia/commons/7/79/Blaise_pascal.jpg" },
+    { name:"デカルト", rarity:"normal", text:"朝寝坊が大好き。早起きを強要され体調を崩して死んだ。", img:"https://upload.wikimedia.org/wikipedia/commons/7/73/Frans_Hals_-_Portret_van_Ren%C3%A9_Descartes.jpg" },
+    { name:"メンデル", rarity:"normal", text:"遺伝の法則を見つけたが、生前は誰にも評価されなかった。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d3/Gregor_Mendel_2.jpg" },
+    { name:"シュリーマン", rarity:"normal", text:"発掘が雑すぎて、重要な遺跡を爆破して壊してしまった。", img:"https://upload.wikimedia.org/wikipedia/commons/c/c5/Heinrich_Schliemann_1870.jpg" },
+    { name:"本居宣長", rarity:"normal", text:"鈴の音が大好きで、勉強中にずっと鈴を鳴らしていた。", img:"https://upload.wikimedia.org/wikipedia/commons/c/c5/Motoori_Norinaga.jpg" },
+    { name:"宮沢賢治", rarity:"normal", text:"ベジタリアンを志したが、誘惑に負け豚カツを食べていた。", img:"https://upload.wikimedia.org/wikipedia/commons/3/30/Kenji_miyazawa.jpg" },
+    { name:"江戸川乱歩", rarity:"normal", text:"押し入れの中に机を入れ、真っ暗闇の中で執筆していた。", img:"https://upload.wikimedia.org/wikipedia/commons/6/61/Edogawa_Ranpo.jpg" },
+    { name:"正岡子規", rarity:"normal", text:"寝たきりなのに、信じられない量のご飯を平らげた。", img:"https://upload.wikimedia.org/wikipedia/commons/d/de/Masaoka_Shiki.jpg" },
+    { name:"小泉八雲", rarity:"normal", text:"左目がほぼ見えず、常に虫眼鏡を密着させて本を読んだ。", img:"https://upload.wikimedia.org/wikipedia/commons/7/77/Lafcadio_Hearn_photo.jpg" },
+    { name:"シューベルト", rarity:"normal", text:"寝る時もメガネをかけていた。", img:"https://upload.wikimedia.org/wikipedia/commons/0/0d/Franz_Schubert_by_Wilhelm_August_Rieder_1875.jpg" },
+    { name:"エリック・サティ", rarity:"normal", text:"同じ形の灰色のスーツを7着持っていて、それしか着なかった。", img:"https://upload.wikimedia.org/wikipedia/commons/3/3a/Erik_Satie_1900.jpg" },
+    { name:"ミケランジェロ", rarity:"normal", text:"風呂嫌い。ブーツを脱いだら足の皮まで剥けた伝説がある。", img:"https://upload.wikimedia.org/wikipedia/commons/5/5e/Michelangelo_Buonarroti_by_Daniele_da_Volterra_edit.jpg" },
+    { name:"ピョートル大帝", rarity:"normal", text:"ヒゲを生やしている者に『ヒゲ税』を課した。", img:"https://upload.wikimedia.org/wikipedia/commons/d/df/Peter_I_by_Kneller.jpg" },
+    { name:"ルイ16世", rarity:"normal", text:"趣味は錠前作り。鍵をいじっている時が一番幸せだった。", img:"https://upload.wikimedia.org/wikipedia/commons/c/c0/Louis_XVI_2.jpg" },
+    { name:"皇帝ネロ", rarity:"normal", text:"自分が歌手だと信じ、観客が逃げないよう門に鍵をかけた。", img:"https://upload.wikimedia.org/wikipedia/commons/0/05/Nero_Antium_Louvre_Ma1222.jpg" },
+    { name:"ヘンリー8世", rarity:"normal", text:"お尻を拭く専用の家臣『便所の騎士』を作った。", img:"https://upload.wikimedia.org/wikipedia/commons/0/07/Hans_Holbein_the_Younger_-_Henry_VIII_-_Google_Art_Project.jpg" },
+    { name:"ディオゲネス", rarity:"normal", text:"樽の中で生活。大王に『どいて。日陰になる』と言い放った。", img:"https://upload.wikimedia.org/wikipedia/commons/4/4b/Diogenes_of_Sinope_by_Jean-L%C3%A9on_G%C3%A9r%C3%B4me.jpg" },
+    { name:"マザー・テレサ", rarity:"normal", text:"実は性格はめちゃくちゃ頑固だった。", img:"https://upload.wikimedia.org/wikipedia/commons/d/d6/Mother_Teresa_1.jpg" },
+    { name:"マハトマ・ガンジー", rarity:"normal", text:"若い頃はイギリスで弁護士をしておりオシャレさんだった。", img:"https://upload.wikimedia.org/wikipedia/commons/7/7a/Mahatma-Gandhi%2C_Studio%2C_1931.jpg" },
+    { name:"チェ・ゲバラ", rarity:"normal", text:"重度の喘息持ちで、常に吸入器を持って戦っていた。", img:"https://upload.wikimedia.org/wikipedia/commons/2/21/CheGuevara.jpg" },
+    { name:"足利義満", rarity:"normal", text:"自ら天皇になろうとしていた疑惑がある権力者。", img:"https://upload.wikimedia.org/wikipedia/commons/e/ea/Ashikaga_Yoshimitsu.jpg" },
+    { name:"一休(通常)", rarity:"normal", text:"かなりの破戒僧。正月にドクロを持って街を歩いた。", img:"https://upload.wikimedia.org/wikipedia/commons/5/5b/Ikkyu.jpg" },
+    { name:"夏目漱石(通常)", rarity:"normal", text:"鼻毛を抜いて原稿用紙に並べるのが癖だった。", img:"https://upload.wikimedia.org/wikipedia/commons/a/a4/Natsume_Soseki.jpg" },
+    { name:"芥川龍之介(通常)", rarity:"normal", text:"垢がボロボロ落ちるまで風呂に入らなかった。", img:"https://upload.wikimedia.org/wikipedia/commons/0/06/Akutagawa_Ryunosuke.jpg" },
+    { name:"太宰治(通常)", rarity:"normal", text:"借金から逃げるため友達を身代わりに置き去りにした。", img:"https://upload.wikimedia.org/wikipedia/commons/2/2c/Dazai_Osamu.jpg" },
+    { name:"ショパン", rarity:"normal", text:"かなりのマザコンで、心臓だけは故郷に持ち帰らせた。", img:"https://upload.wikimedia.org/wikipedia/commons/e/e8/Frederic_Chopin_by_Eugene_Delacroix.jpg" },
+    { name:"バッハ", rarity:"normal", text:"仕事に厳しすぎて喧嘩。若者をののしり決闘騒ぎに。", img:"https://upload.wikimedia.org/wikipedia/commons/6/6a/Johann_Sebastian_Bach.jpg" },
+    { name:"モーツァルト(N)", rarity:"normal", text:"『一晩中踊り明かしたい』という理由で授業をサボった。", img:"https://upload.wikimedia.org/wikipedia/commons/1/1e/Wolfgang-amadeus-mozart_1.jpg" },
+    { name:"福沢諭吉(N)", rarity:"normal", text:"神社の御札をわざと踏んで、バチが当たらないか実験した。", img:"https://upload.wikimedia.org/wikipedia/commons/4/41/Fukuzawa_Yukichi_portrait.jpg" },
+    { name:"清少納言", rarity:"normal", text:"香炉峰の雪の知識を自慢した、平安時代の元祖才女。", img:"https://upload.wikimedia.org/wikipedia/commons/1/1e/Sei_Shonagon.jpg" },
+    { name:"平清盛(N)", rarity:"normal", text:"死ぬ時の熱がすごすぎて、水槽に入れたらお湯になった伝説。", img:"https://upload.wikimedia.org/wikipedia/commons/c/c1/Taira_no_Kiyomori_from_The_Tale_of_the_Heike_12th-century.jpg" },
+    { name:"徳川綱吉(N)", rarity:"normal", text:"犬だけでなく、金魚や虫を殺しても処罰した。", img:"https://upload.wikimedia.org/wikipedia/commons/8/87/Tokugawa_Tsunayoshi.jpg" },
+    { name:"西郷隆盛(N)", rarity:"normal", text:"うなぎが大好きすぎて、うなぎ屋の主人と大喧嘩した。", img:"https://upload.wikimedia.org/wikipedia/commons/4/4c/Saigo_Takamori.jpg" },
+    { name:"聖徳太子(N)", rarity:"normal", text:"実は馬に乗って空を飛んだという伝説まである。", img:"https://upload.wikimedia.org/wikipedia/commons/4/4e/Shotoku_Taishi.jpg" },
+  { name:"野口英世(N)", rarity:"normal", text:"自分の左手の大火傷を治すために医学を志した努力家。", img:"https://upload.wikimedia.org/wikipedia/commons/7/7c/Hideyo_Noguchi.jpg" },
+    /* シークレット1個目 */
+    { 
+        name: "ガンジー(N)", 
+        rarity: "secret", 
+        text: "末期の病気の父親を看護していたが、ちょっと休憩に妻と性行為をしている間に亡くなり父親の最期に立ち会えなかった", 
+        img: "https://cdn.mainichi.jp/vol1/2021/09/02/20210902k0000m030259000p/9.jpg?1" 
+    },
+    /* シークレット2個目 */
+    { 
+        name: "私服ゆってぃ(N)", 
+        rarity: "secret", 
+        text: "この世には私服がゆってぃみたいな銀色の服を着ている人が存在する", 
+        img: "https://thetv.jp/i/tl/000/0104/0000104674_r.jpg" 
+    }
+];
+
+let current = null;
+let collection = JSON.parse(localStorage.getItem("collection")) || [];
+
+function buy() {
+    const can = document.getElementById("can");
+    const machine = document.getElementById("machine");
+    const effect = document.getElementById("effectOverlay");
+    
+    can.classList.remove("drop", "rare", "legend");
+    machine.classList.remove("shake");
+    effect.className = "";
+    
+    const r = Math.random();
+    
+ if (r < 0.01) { 
+        const list = stories.filter(s => s.rarity === "secret");
+        current = list[Math.floor(Math.random() * list.length)];
+        can.className = "can secret"; // ここで確実にクラスを上書き
+        setTimeout(() => { 
+            effect.className = "flash-secret"; // classNameで直接指定して確実に発動
+            machine.classList.add("shake");
+        }, 10);
+    }
+ else if (r < 0.06) { // 5%の確率でレジェンド
+        const list = stories.filter(s => s.rarity === "legend");
+        current = list[Math.floor(Math.random() * list.length)];
+        can.classList.add("legend");
+        setTimeout(() => { 
+            effect.classList.add("flash-legend"); 
+            machine.classList.add("shake");
+        }, 10);
+    } else if (r < 0.26) { // 20%の確率でレア
+        const list = stories.filter(s => s.rarity === "rare");
+        const rareList = stories.filter(s => s.rarity === "rare");
+        current = rareList[Math.floor(Math.random() * rareList.length)];
+        can.classList.add("rare");
+        setTimeout(() => { 
+            effect.classList.add("flash-rare"); 
+        }, 10);
+    } else { // ノーマル
+        const list = stories.filter(s => s.rarity === "normal");
+        current = list[Math.floor(Math.random() * list.length)];
+    }
+    
+    // 缶を落とす
+    setTimeout(() => { can.classList.add("drop"); }, 50);
+}
+function openCard() {
+    if (!current) return;
+    const popup = document.getElementById("popup");
+    const img = document.getElementById("personImg");
+    const altName = document.getElementById("altName");
+    
+    // すべての特殊枠クラスを一旦削除
+    popup.classList.remove("rare", "legend", "secret");
+    popup.style.border = "8px solid #444"; 
+    popup.style.borderImage = "none";
+
+    if (current.rarity === "rare") {
+        popup.classList.add("rare");
+        popup.style.border = "8px solid gold"; 
+    } else if (current.rarity === "legend") {
+        popup.classList.add("legend");
+   } else if (current.rarity === "secret") {
+        popup.classList.add("secret"); 
+        popup.style.backgroundColor = "#fff"; // 文字を読みやすくするため背景を白に固定
+    }
+    
+    document.getElementById("storyText").innerHTML = `<b>【${current.rarity.toUpperCase()}】<br>${current.name.replace(/\(.*\)/,"")}</b><br>${current.text}`;
+    
+    // 画像表示バグ対策
+    img.style.display = "block";
+    altName.innerText = "";
+    img.src = current.img;
+    img.onerror = () => { 
+        img.style.display = "none"; 
+        altName.innerText = current.name.replace(/\(.*\)/,""); 
+    };
+    
+    popup.classList.add("show");
+    if (!collection.includes(current.name)) {
+        collection.push(current.name);
+        localStorage.setItem("collection", JSON.stringify(collection));
+    }
+}
+
+function closePopup() { document.getElementById("popup").classList.remove("show"); }
+
+function openCollection() {
+    const grid = document.getElementById("cardGrid");
+    grid.innerHTML = "";
+    stories.forEach(card => {
+        const div = document.createElement("div");
+        const isCollected = collection.includes(card.name);
+
+        if (card.rarity === "secret" && !isCollected) {
+            div.className = "miniCard secret-hidden"; 
+        } else if (isCollected) {
+            div.className = "miniCard";
+            const img = document.createElement("img");
+            img.src = card.img;
+            img.onerror = () => { 
+                div.style.background = "#555";
+                div.innerText = card.name.substring(0,2);
+            };
+            div.appendChild(img);
+            div.onclick = () => { current = card; openCard(); };
+        } else {
+            div.className = "miniCard locked";
+            div.innerText = "?";
+        }
+        grid.appendChild(div);
+    });
+
+    // 図鑑の枚数表示を自動計算
+    document.getElementById("collectionTitle").innerText = `カード図鑑 ${collection.length} / ${stories.length}`;
+
+    // コンプリート報酬の表示チェック
+    const rewardArea = document.getElementById("completeReward");
+    if (collection.length === stories.length && stories.length > 0) {
+        rewardArea.style.display = "block"; 
+    } else {
+        rewardArea.style.display = "none";
+    }
+
+    document.getElementById("collectionScreen").style.display = "flex";
+}
+
+function closeCollection() { document.getElementById("collectionScreen").style.display = "none"; }
+
+// 壁紙を表示する関数（新規追加）
+function getWallpaper() {
+    const img = document.getElementById("wallpaperImg");
+    // 本能寺アイコン（ネオンレッド版）の画像URL
+    img.src = "site/燃える本能寺アイコン.png"; 
+    document.getElementById("wallpaperOverlay").style.display = "flex";
+}
+
+// LINEでシェアする機能
+function shareCard() {
+    if (!current) return;
+
+    // 名前から(N)などを除去
+    const cleanName = current.name.replace(/\(.*\)/,"");
+    
+    // 現在のページのURLを取得
+    const pageURL = window.location.href;
+    
+    // 共有するテキストを作成（最後にURLを追加）
+    const message = `【偉人の裏顔自販機】で${current.rarity.toUpperCase()}をゲット！\n\n「${cleanName}」\n${current.text}\n\n▼ここで遊べるよ！\n${pageURL}`;
+
+    // LINE共有用のURL（エンコードが必要）
+    const lineURL = `https://line.me/R/msg/text/?${encodeURIComponent(message)}`;
+
+    // LINEアプリを起動
+    window.open(lineURL, '_blank');
+}
+
+</script>
+</body>
+</html>
